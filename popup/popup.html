@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌐 LLM 翻译</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 380px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-title { font-size: 15px; font-weight: 600; color: #fff; }
+    .header-sub { font-size: 11px; color: #ddd; margin-top: 2px; }
+
+    .section { padding: 12px 16px; border-bottom: 1px solid #2a2a4a; }
+
+    .input-area { }
+    .input-area textarea {
+      width: 100%;
+      min-height: 90px;
+      background: #16213e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e0e0e0;
+      padding: 10px;
+      font-size: 13px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .input-area textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .lang-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .lang-row select {
+      flex: 1;
+      background: #16213e;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .lang-row select:focus { outline: none; border-color: #667eea; }
+    .lang-arrow { color: #667eea; font-size: 16px; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #16213e;
+      color: #e0e0e0;
+      border: 1px solid #333;
+    }
+
+    .output-area { margin-top: 12px; }
+    .output-area .output-label {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+    .output-box {
+      background: #16213e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 80px;
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .output-box.loading { color: #888; font-style: italic; }
+    .output-box.error { color: #ff6b6b; }
+    .output-box.success { color: #51cf66; }
+
+    .error-msg { margin-top: 8px; color: #ff6b6b; font-size: 12px; word-break: break-word; }
+
+    .footer {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #2a2a4a;
+    }
+    .footer-hint { font-size: 11px; color: #555; }
+    .footer-links a {
+      color: #667eea;
+      text-decoration: none;
+      font-size: 11px;
+      margin-left: 10px;
+    }
+    .footer-links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="header-title">🌐 LLM 翻译</div>
+      <div class="header-sub" id="api-status">● 就绪</div>
+    </div>
+    <div id="settings-btn" style="cursor:pointer;font-size:18px;">⚙️</div>
+  </div>
+
+  <div class="section">
+    <div class="input-area">
+      <textarea id="input-text" placeholder="输入要翻译的文本，或在网页上划词后点击此处…"></textarea>
+      <div class="lang-row">
+        <select id="source-lang">
+          <option value="auto">自动检测</option>
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁体中文</option>
+          <option value="en" selected>English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="ru">Русский</option>
+          <option value="ar">العربية</option>
+        </select>
+        <span class="lang-arrow">→</span>
+        <select id="target-lang">
+          <option value="zh-CN" selected>简体中文</option>
+          <option value="zh-TW">繁体中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="ru">Русский</option>
+          <option value="ar">العربية</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="translate-btn">🔄 翻译</button>
+        <button class="btn btn-secondary" id="swap-btn">⇆ 交换</button>
+        <button class="btn btn-secondary" id="copy-btn">📋 复制</button>
+        <button class="btn btn-secondary" id="clear-btn">🗑️ 清空</button>
+      </div>
+    </div>
+
+    <div class="output-area">
+      <div class="output-label">翻译结果</div>
+      <div class="output-box" id="output-box">等待输入…</div>
+      <div class="error-msg" id="error-msg" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-hint">划词自动翻译 · 右键菜单</span>
+    <span class="footer-links">
+      <a href="#" id="open-options">设置</a>
+    </span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
